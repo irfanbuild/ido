@@ -1,0 +1,13 @@
+# Workspace and dependency policy, taken from Hexaship. Protected (see PROTECTED).
+packages:
+  - "packages/*"
+allowBuilds:
+  esbuild: true
+  # A file watcher Metro can use; prebuilt binaries ship with it, its build script is not needed.
+  "@parcel/watcher": false
+# No exotic sources (git, tarball URLs) for transitive dependencies.
+blockExoticSubdeps: true
+# Every version must be at least 7 days old (minutes). No exemptions yet: add one only with an
+# exact version and a reason, as Hexaship does for its pinned SDK.
+minimumReleaseAge: 10080
+trustPolicy: no-downgrade

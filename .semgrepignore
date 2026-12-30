@@ -1,0 +1,6 @@
+# Semgrep reads this instead of its built-in ignore list, so test/, tests/, docs and
+# fixtures ARE scanned. Protected (any folder, see PROTECTED): changing it needs approval.
+# Keep this list to what is not source code. Anchor any entry to the repo root (leading /):
+# a name like `dist/` or `node_modules/` matched in any folder would let a PR hide source
+# in a folder of that name. Build output and node_modules are never tracked, and Semgrep
+# in CI scans git-tracked files only, so they need no entry. Empty on purpose for now.

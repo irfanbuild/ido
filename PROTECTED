@@ -1,0 +1,106 @@
+# Protected paths. Every PR that changes one of these needs a line
+#   Approved-by: @<owner> <head-sha>
+# in its body, written by that owner, where <head-sha> is the full 40-character SHA of the
+# PR head commit they approved (for example
+# `Approved-by: @irfanbuild 0123456789abcdef0123456789abcdef01234567`). A prefix is not accepted.
+# A new push needs a new line.
+# Format: <glob> @<github-login>  # note
+# Each rule names one real human. A rule with no owner, or an owner that is not a
+# real person, fails the protected-paths check for every PR.
+# Rules for PROTECTED itself and the pipeline are required (see packages/gates).
+# Taken from Hexaship's PROTECTED, plus the Expo React Native and Firebase rules below.
+
+# The pipeline: workflows, CI docs, the gate scripts, this list.
+PROTECTED               @irfanbuild  # this file
+.github/workflows/**   @irfanbuild  # workflows
+.github/**              @irfanbuild  # all other repo config
+ci/**                   @irfanbuild  # CI docs and the intent and docs checks (ci/checks)
+packages/gates/**       @irfanbuild  # the checker itself
+DOCMAP                  @irfanbuild  # the docs map the docs-gate reads
+tools/numbers/**        @irfanbuild  # a metrics checker, if one is added (Hexaship runs it from the default branch)
+**/.semgrepignore       @irfanbuild  # what static analysis skips (Semgrep reads these in any folder)
+pnpm-workspace.yaml     @irfanbuild  # dependency release-age policy
+
+# What the gates run. `pnpm test`, `pnpm typecheck` and the test runner read these, so a PR
+# that edits one can make `gates` green without a failing test being run.
+**/package.json         @irfanbuild  # scripts (test, typecheck) and dependencies, root and every workspace
+pnpm-lock.yaml          @irfanbuild  # what gets installed
+**/.npmrc               @irfanbuild  # package manager config
+**/.pnpmfile*           @irfanbuild  # runs code during `pnpm install` and can rewrite scripts on disk
+**/tsconfig*.json       @irfanbuild  # what typecheck covers
+**/vitest.config.*      @irfanbuild  # what the unit tests run and include
+**/vitest.*.config.*    @irfanbuild  # other vitest configs
+**/vitest.workspace.*   @irfanbuild  # vitest project list
+**/vite.config.*        @irfanbuild  # vite config, vitest reads it when no vitest config exists
+**/jest.config.*        @irfanbuild  # jest config (jest-expo is the usual Expo test runner)
+**/jest.setup.*         @irfanbuild  # code jest runs before every test file
+**/postcss.config.*     @irfanbuild  # Vite loads it at startup and runs its code inside `vitest run`
+**/.postcssrc*          @irfanbuild  # same, rc-style PostCSS config
+**/node_modules/**      @irfanbuild  # tracked files here are loaded by tools at run time; nothing belongs here
+**/node_modules         @irfanbuild  # the folder itself, so a tracked symlink named node_modules is flagged too
+**/babel.config.*       @irfanbuild  # Babel config: Expo, Metro and jest all run it
+**/.babelrc*            @irfanbuild  # same, rc-style
+**/metro.config.*       @irfanbuild  # Metro bundler config, runs code at bundle time
+**/tailwind.config.*    @irfanbuild  # loaded through PostCSS when present (NativeWind too)
+**/.env*                @irfanbuild  # Expo and Vite read .env, .env.local and friends
+**/.nvmrc               @irfanbuild  # Node version file
+**/.node-version        @irfanbuild  # Node version file
+
+# Measurements.
+metrics/**  @irfanbuild  # audit log and numbers: append-only, a human signs off changes
+
+# App signing and release config (Expo, EAS, Android, iOS).
+**/eas.json             @irfanbuild  # EAS build profiles, submit config, credentials source
+**/app.json             @irfanbuild  # Expo config: package id, version, permissions, plugins, update channel
+**/app.config.*         @irfanbuild  # dynamic Expo config, same fields, and it runs code
+**/android/**           @irfanbuild  # the whole native Android project: Gradle files and wrapper, manifests, signing, release sources
+**/ios/**               @irfanbuild  # the whole native iOS project: Podfile, project.pbxproj, .xcode.env*, Info.plist
+**/.easignore           @irfanbuild  # what EAS uploads and builds
+**/react-native.config.*  @irfanbuild  # native module linking, runs code at build time
+plugins/**              @irfanbuild  # local Expo config plugins, they rewrite native projects at prebuild
+**/yarn.lock            @irfanbuild  # other lockfiles: pnpm is the only package manager here, any other is a change to what installs
+**/package-lock.json    @irfanbuild  # same
+**/bun.lock             @irfanbuild  # same
+**/bun.lockb            @irfanbuild  # same
+**/npm-shrinkwrap.json  @irfanbuild  # same
+**/__mocks__/**         @irfanbuild  # jest module mocks, they replace real modules in every test
+**/*.entitlements       @irfanbuild  # iOS capabilities
+**/*.keystore           @irfanbuild  # Android signing keys (android/app/*.keystore and anywhere else)
+**/*.jks                @irfanbuild  # Java keystores
+**/*.p8                 @irfanbuild  # Apple keys
+**/*.p12                @irfanbuild  # signing certificates
+**/*.mobileprovision    @irfanbuild  # iOS provisioning profiles
+**/credentials.json     @irfanbuild  # EAS local credentials
+**/store.config.json    @irfanbuild  # EAS Metadata (store listing)
+
+# Firebase: project wiring and security rules.
+**/google-services.json      @irfanbuild  # Android Firebase project config
+**/GoogleService-Info.plist  @irfanbuild  # iOS Firebase project config
+**/firebase.json        @irfanbuild  # deploy config: which rules, functions and hosting ship
+**/.firebaserc          @irfanbuild  # which Firebase project a deploy targets
+**/firestore.rules      @irfanbuild  # Firestore security rules
+**/storage.rules        @irfanbuild  # Cloud Storage security rules
+**/database.rules.json  @irfanbuild  # Realtime Database security rules
+**/firestore.indexes.json  @irfanbuild  # Firestore indexes
+
+# Sign-in and access.
+**/auth/**              @irfanbuild  # includes the Garmin login (src/garmin/auth)
+src/relay/**            @irfanbuild  # the web relay: its Garmin host and call allowlist
+relay/**                @irfanbuild  # the relay's deploy config
+**/login/**             @irfanbuild
+**/permissions/**       @irfanbuild
+
+# Database schema.
+**/migrations/**        @irfanbuild  # includes the on-device cache (src/cache/migrations)
+**/schema.sql           @irfanbuild
+**/prisma/schema.prisma @irfanbuild
+
+# Secrets.
+**/secrets/**           @irfanbuild
+**/*.pem                @irfanbuild
+**/*.key                @irfanbuild
+**/service-account*.json  @irfanbuild  # Google service account keys
+
+# The reviewer's own prompts.
+**/reviewer/prompts/**  @irfanbuild
+**/reviewer-prompts/**  @irfanbuild

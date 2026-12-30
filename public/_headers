@@ -1,0 +1,21 @@
+# Cloudflare Workers static assets read this file from the assets directory (dist/, copied from public/).
+# Rules add up: a path gets the headers of every rule that matches it.
+# connect-src names the relays this build can use. A build pointed at another relay
+# (EXPO_PUBLIC_RELAY_URL) must add its origin here, or the browser blocks it as a network error.
+# style-src needs 'unsafe-inline' because react-native-web writes its styles into a <style> element it creates at
+# run time (no nonce or hash can name it). script-src has no 'unsafe-inline' and no 'unsafe-eval'.
+# Cloudflare Web Analytics (turned on for getido.app in the dashboard) injects its beacon script from
+# static.cloudflareinsights.com and reports to cloudflareinsights.com: those two origins only, nothing else.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://ido-garmin-relay.irfan-chohdry.workers.dev https://relay.getido.app https://cloudflareinsights.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+
+# The service worker must always be re-checked, or a fixed worker would reach people late.
+/sw.js
+  Cache-Control: no-cache
+
+# Hashed build files keep the host's default caching (revalidated with an ETag), not a year-long
+# immutable rule: a missing file is answered with the app page, and the browser would keep that.
+# Speed comes from the service worker's cache-first instead.

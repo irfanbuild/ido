@@ -1,0 +1,23 @@
+{
+  "name": "@ido/gates",
+  "version": "0.1.0",
+  "description": "CI gate scripts, vendored from Hexaship (see ci/README.md): protected-paths check, workflow token permissions check and gate aggregation. One runtime dependency (yaml, exact version) for parsing workflows; runs on plain Node with type stripping.",
+  "type": "module",
+  "private": true,
+  "license": "UNLICENSED",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.0",
+    "vitest": "^3.2.0"
+  },
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "dependencies": {
+    "yaml": "2.9.1"
+  }
+}

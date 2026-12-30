@@ -1,0 +1,55 @@
+{
+  "expo": {
+    "name": "iDo",
+    "slug": "ido",
+    "scheme": "ido",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "icon": "./assets/icon.png",
+    "platforms": ["android", "web"],
+    "web": {
+      "output": "single",
+      "name": "iDo",
+      "shortName": "iDo",
+      "themeColor": "#111418",
+      "backgroundColor": "#111418",
+      "favicon": "./assets/icon.png"
+    },
+    "android": {
+      "package": "app.getido.ido",
+      "versionCode": 1,
+      "backgroundColor": "#111418",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "monochromeImage": "./assets/adaptive-icon-monochrome.png",
+        "backgroundColor": "#111418"
+      },
+      "permissions": ["android.permission.INTERNET"],
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.VIBRATE",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ],
+      "allowBackup": false
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "backgroundColor": "#111418",
+          "dark": {
+            "image": "./assets/splash-icon.png",
+            "backgroundColor": "#111418"
+          }
+        }
+      ]
+    ],
+    "extra": { "eas": { "projectId": "d7bfce01-e5bb-42f8-91c0-529ac63fcd9d" } },
+    "owner": "irfan.build"
+  }
+}

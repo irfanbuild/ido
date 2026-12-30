@@ -1,0 +1,148 @@
+# iDo gates, run on GitHub-hosted runners (see ci/README.md). Adapted from Hexaship.
+#
+# Rules for this file:
+#  * No `paths:` filters on the trigger: a skipped workflow leaves a required check missing.
+#  * Every job runs on a GitHub-hosted runner (ubuntu-24.04), free for a public repo. No self-hosted
+#    runner: fork PRs must never run on a machine we own.
+#  * Actions are pinned to a full commit SHA. Tools are pinned to exact versions.
+#  * Required checks are the job names `build` and `security` (here) and `policy` (policy.yml).
+#    Both jobs here always run and always report, so a required check is never missing; Semgrep
+#    skips by step, not by job, when the PR changes only docs.
+#  * Two jobs here, not three: the third category (policy) runs under pull_request_target in
+#    policy.yml and must stay apart from jobs that run PR code.
+name: gates
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gates-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: "24"
+  PNPM_VERSION: "12.26.0"
+  SEMGREP_VERSION: "1.188.0"
+  # `pnpm test` and `pnpm typecheck` run their own install first when the lockfile looks stale
+  # (verify-deps-before-run), and that install loads .pnpmfile.cjs and runs install scripts.
+  # Turn that off, and make any install in these jobs ignore the pnpmfile and scripts too.
+  pnpm_config_verify_deps_before_run: "false"
+  pnpm_config_ignore_pnpmfile: "true"
+  pnpm_config_ignore_scripts: "true"
+
+jobs:
+  # One install, then typecheck and unit tests as steps.
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          package-manager-cache: false # setup-node's own cache is off; the pnpm store is cached below
+      - run: npm install -g "pnpm@${PNPM_VERSION}"
+      - id: store
+        run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+      # The pnpm store (downloaded tarballs, verified against the lockfile's integrity hashes on install).
+      # A pull_request run saves and reads caches scoped to its own PR ref, plus the base branch's: a PR
+      # cannot write a cache another PR or main reads, and nothing from the store is executed (scripts off).
+      - uses: actions/cache@a7833574556fa59680c1b7cb190c1735db73ebf0 # v5.0.0
+        with:
+          path: ${{ steps.store.outputs.path }}
+          key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: |
+            pnpm-store-${{ runner.os }}-
+      # --ignore-pnpmfile: a .pnpmfile.cjs runs code at install and can rewrite scripts on disk.
+      # --ignore-scripts: dependency install scripts are not needed by typecheck or tests.
+      - run: pnpm install --frozen-lockfile --ignore-pnpmfile --ignore-scripts
+      # Typecheck and unit tests run at the same time in one step, so the job bills fewer seconds.
+      # `pnpm test` covers the workspace tests, ci/checks and both jest projects (node, app) with the
+      # testTimeout in jest.config.js. The step fails if either fails; both logs print in full.
+      - name: Typecheck and unit tests
+        run: |
+          pnpm typecheck > "$RUNNER_TEMP/typecheck.log" 2>&1 &
+          tc=$!
+          pnpm test > "$RUNNER_TEMP/test.log" 2>&1 &
+          ut=$!
+          rc=0
+          wait "$tc" || rc=1
+          wait "$ut" || rc=1
+          echo "::group::pnpm typecheck"; cat "$RUNNER_TEMP/typecheck.log"; echo "::endgroup::"
+          echo "::group::pnpm test"; cat "$RUNNER_TEMP/test.log"; echo "::endgroup::"
+          exit "$rc"
+      # Advisory here (this file is the PR's own); policy.yml runs the same check
+      # on the PR head's workflows from the base branch, which is the one that counts.
+      - name: No workflow asks for a write token
+        run: node packages/gates/src/cli.ts workflow-permissions
+
+  security:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2 # the merge commit and its first parent (the base), to list the PR's files
+          persist-credentials: false
+      # Docs-only PR: every changed file is under docs/ or is a *.md file, and none is on a path a PROTECTED
+      # rule covers (pipeline, gate code, metrics, native projects, plugins, mocks, sign-in, schema, secrets,
+      # reviewer prompts), at the repo root or in any nested folder. Then Semgrep is skipped by step, so
+      # the `security` check still reports. Anything else scans.
+      - id: scope
+        run: |
+          docs_only=true
+          while IFS= read -r f; do
+            case "$f" in
+              .github/*|ci/*|packages/gates/*|tools/numbers/*|metrics/*|plugins/*|PROTECTED|DOCMAP) docs_only=false ;;
+              relay/*|auth/*|login/*|permissions/*|migrations/*|secrets/*|reviewer/*|reviewer-prompts/*|android/*|ios/*|__mocks__/*|node_modules/*) docs_only=false ;;
+              */auth/*|*/login/*|*/permissions/*|*/migrations/*|*/secrets/*|*/reviewer/*|*/reviewer-prompts/*|*/android/*|*/ios/*|*/__mocks__/*|*/node_modules/*) docs_only=false ;;
+              docs/*|*.md) ;;
+              *) docs_only=false ;;
+            esac
+          done < <(git diff --name-only --no-renames HEAD^1 HEAD)
+          echo "docs_only=$docs_only" >> "$GITHUB_OUTPUT"
+          echo "docs_only=$docs_only"
+      - if: steps.scope.outputs.docs_only != 'true'
+        run: pipx install "semgrep==${SEMGREP_VERSION}"
+      # Open-source registry rules. Any finding fails the job (--error). Exit codes
+      # other than 0 (findings, rule download failure, crash) all fail the check.
+      # --disable-nosem: `// nosemgrep` comments in a PR do not silence anything.
+      # Two passes, both over the whole repo, both must be clean:
+      #  (a) every rule except detect-non-literal-regexp;
+      #  (b) only that rule, skipping the two glob-matcher files by exact path.
+      # --max-target-bytes 0: no size limit (the default skips files over 1 MB and still exits 0).
+      # The root .semgrepignore replaces the built-in ignore list, so test/ folders are scanned.
+      # Reason for (b)'s exclusions: those two files build a RegExp from globs that come
+      # from the base branch's PROTECTED and DOCMAP files, never from the PR.
+      - name: Semgrep, all rules except non-literal RegExp
+        if: steps.scope.outputs.docs_only != 'true'
+        run: >
+          semgrep scan
+          --config p/default --config p/typescript --config p/secrets
+          --metrics off --disable-version-check --error
+          --disable-nosem
+          --max-target-bytes 0
+          --exclude-rule javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp
+          --exclude /pnpm-lock.yaml
+          .
+      - name: Semgrep, non-literal RegExp rule everywhere except the two glob matchers
+        if: steps.scope.outputs.docs_only != 'true'
+        run: >
+          semgrep scan
+          --config r/javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp
+          --metrics off --disable-version-check --error
+          --disable-nosem
+          --max-target-bytes 0
+          --exclude /pnpm-lock.yaml
+          --exclude packages/gates/src/protected.ts
+          --exclude ci/checks/glob.ts
+          .
+      - name: Semgrep skipped, docs-only PR
+        if: steps.scope.outputs.docs_only == 'true'
+        run: echo "::notice title=Semgrep skipped::Docs-only PR (docs/** and *.md outside protected paths)."

@@ -1,0 +1,40 @@
+{
+  "name": "getido-mcp",
+  "version": "0.1.0",
+  "description": "iDo for your AI assistant: your Garmin data, interpreted. An MCP server and a local dashboard that run on your own machine.",
+  "keywords": ["mcp", "model-context-protocol", "garmin", "health", "claude", "codex"],
+  "homepage": "https://getido.app",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/irfanbuild/ido.git",
+    "directory": "packages/getido-mcp"
+  },
+  "bugs": "https://github.com/irfanbuild/ido/issues",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "getido-mcp": "dist/cli.mjs"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "THIRD-PARTY.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "build:cli": "node scripts/build.mjs --cli-only",
+    "prepublishOnly": "node scripts/check-dist.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test --test-concurrency=1 test/*.test.ts"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "@types/node": "24.19.4",
+    "esbuild": "0.28.2",
+    "typescript": "5.9.3"
+  }
+}

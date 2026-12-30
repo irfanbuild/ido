@@ -1,0 +1,46 @@
+# Docs map. Each rule: <glob> <doc> [<doc> ...]   # note
+# A PR that changes a file under a glob must also change one of that rule's docs. The PR's intent file
+# (docs/intents/<ticket>.md) does not count: docs must never go stale. The only other way through is the line
+# "Docs-unchanged: <head-sha> <reason>" in the PR body, outside any HTML comment.
+# The first rule that matches a file governs it, so specific rules come before the catch-alls at the end.
+# A rule that points at a doc that does not exist fails the docs gate for every PR.
+# Docs are file paths, not globs; a path with spaces goes in double quotes. Read from the base branch,
+# so a PR cannot loosen it for itself.
+# Layout: the Expo app lives at the repo root (src/, and app/ if expo-router is used), native projects
+# in android/ and ios/, Firebase config and rules at the root, docs in docs/. When an area gets its own
+# README (for example src/garmin/auth/README.md), add a specific rule for it above src/**.
+
+# The pipeline.
+packages/gates/**                  ci/README.md      # the checker: what runs, what is required
+ci/**                              ci/README.md      # intent and docs checks, CI docs
+.github/**                         ci/README.md      # workflows and the PR template
+docs/intents/TEMPLATE.md           ci/README.md      # the template the intent-check enforces
+pnpm-workspace.yaml                ci/README.md      # workspace and release-age policy
+
+# The app.
+src/garmin/auth/**                 src/garmin/auth/README.md docs/architecture.md  # Garmin sign-in: flow, hosts, storage, risks
+src/garmin/data/**                src/garmin/data/README.md docs/architecture.md  # Garmin data: fetchers, mappers, sync
+src/cache/**                       src/garmin/data/README.md docs/architecture.md  # local cache, drivers, migration
+src/screens/login/**               src/garmin/auth/README.md  # the connect flow: forms, messages, MFA, progress
+src/today/**                       docs/today.md         # Today rules and verdict
+src/screens/today/**               docs/today.md         # Today screen
+src/strength/**                    docs/progress.md      # strength progress rules
+src/screens/progress/**            docs/progress.md      # Progress screen
+src/demo/**                        docs/architecture.md  # demo mode and its fixtures
+src/cache/drivers/**               docs/architecture.md  # SQLite drivers
+src/**                             docs/architecture.md  # app code
+app/**                             docs/architecture.md  # expo-router screens
+android/**                         docs/architecture.md  # native Android project (prebuild output, signing)
+ios/**                             docs/architecture.md  # native iOS project
+app.json                           docs/architecture.md  # Expo config
+app.config.*                       docs/architecture.md  # dynamic Expo config
+eas.json                           docs/architecture.md  # build and release profiles
+**/babel.config.*                  ci/README.md          # test and build toolchain config
+**/metro.config.*                  ci/README.md          # same
+**/jest.config.*                   ci/README.md          # same
+**/jest.setup.*                    ci/README.md          # same
+firebase.json                      docs/architecture.md  # Firebase deploy config
+firestore.rules                    docs/architecture.md  # Firestore security rules
+storage.rules                      docs/architecture.md  # Storage security rules
+packages/getido-mcp/**             packages/getido-mcp/README.md docs/architecture.md  # the npm package: tools, sign-in, dashboard
+packages/**                        docs/architecture.md  # catch-all: any package without its own rule above

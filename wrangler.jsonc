@@ -1,0 +1,16 @@
+// getido.app: the web build (expo export --platform web writes ./dist) served as static assets by a
+// Worker with no code. Cloudflare Workers Builds runs the build and then `npx wrangler deploy` with this file.
+// The Garmin relay is a separate Worker with its own config: relay/wrangler.toml.
+{
+  "name": "getido",
+  "compatibility_date": "2026-10-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  },
+  "routes": [{ "pattern": "getido.app", "custom_domain": true }],
+  // Off, as in the dashboard: the site is only on getido.app, and the relay allows only that origin.
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": { "enabled": false }
+}

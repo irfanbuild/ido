@@ -1,0 +1,61 @@
+# Policy gates in ONE job, the check named `policy`: intent-check, docs-gate and protected-paths as
+# steps (iDo has no metrics check). Runs on pull_request_target on purpose: GitHub runs this file,
+# ci/checks, packages/gates and DOCMAP/PROTECTED from the default branch, so a PR cannot edit them to pass
+# itself. It never checks out or runs PR code: the PR, its file list and the head's files are read through
+# the API. Do not add a checkout of the PR head, and do not run anything from it. Anything that does run PR
+# code (install, typecheck, tests, Semgrep) belongs in gates.yml, which is a pull_request workflow.
+#
+# Every step runs even if an earlier one failed (`!cancelled()`), so one run reports every policy
+# failure; the job fails if any step failed. Install: only the checker package (@ido/gates, one
+# dependency, `yaml`) from the default branch's lockfile, scripts and pnpmfile off. The intent and docs
+# checks are plain Node with no install.
+#
+# A PR that changes a path listed in PROTECTED needs a line
+#   Approved-by: @owner <head-sha>
+# in its body (full 40-character SHA). Editing the body re-runs this check (`edited`).
+name: policy
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: policy-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  policy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 (default branch, the default for pull_request_target)
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+          package-manager-cache: false # no Actions cache: nothing a PR writes is read back by another run
+      - name: Intent check
+        if: ${{ !cancelled() }}
+        run: node ci/checks/cli.ts intent
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - name: Docs gate
+        if: ${{ !cancelled() }}
+        run: node ci/checks/cli.ts docs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - name: Install the checker package (base-branch lockfile, no scripts, no pnpmfile)
+        if: ${{ !cancelled() }}
+        run: |
+          npm install -g pnpm@12.26.0
+          pnpm install --frozen-lockfile --ignore-scripts --ignore-pnpmfile --filter @ido/gates
+      - name: Protected paths
+        if: ${{ !cancelled() }}
+        run: node packages/gates/src/cli.ts protected
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
