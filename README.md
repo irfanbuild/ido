@@ -2,7 +2,7 @@
 
 **Beyond the numbers. Your Garmin data, decoded.**
 
-For Garmin users who train for strength: iDo reads your training programme next to sleep, Body Battery and recovery, against your own usual range, and says what today means. It answers three questions: is my body ready, what should I do about it, and am I getting stronger. Your own usual range, not a population average, and the reason one tap down.
+For Garmin users who train for strength: iDo reads your training programme next to sleep, Body Battery and recovery, against your own usual range, and says what today means. It answers three questions: is my body ready, what should I do about it, and am I getting stronger. Each answer comes with its reason, one tap down.
 
 Free and open source (MIT). No iDo account, no iDo server that stores your data, no ads, no tracking cookies. Not affiliated with Garmin.
 
