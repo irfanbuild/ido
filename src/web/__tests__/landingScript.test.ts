@@ -23,7 +23,6 @@ function load(o: { mode?: string; pathname?: string; iosStandalone?: boolean; ua
   const parts: Record<string, { hidden: boolean }> = { "[data-nohint]": { hidden: true }, "[data-hint-android]": { hidden: false }, "[data-hint-desktop]": { hidden: false } };
   const hint = { ...parts["[data-nohint]"], querySelector: (s: string) => parts[s] ?? null };
   const scrolled: string[] = [];
-  const done = { hidden: true, textContent: "" };
   type El = { attrs: Record<string, string>; textContent: string; classList: { contains(c: string): boolean }; parentNode: { replaceChild(n: unknown, o: unknown): void } | null; removeAttribute(a: string): void; setAttribute(a: string, v: string): void };
   const replacedWith: unknown[] = [];
   const button = (cls: string): El => {
@@ -35,7 +34,7 @@ function load(o: { mode?: string; pathname?: string; iosStandalone?: boolean; ua
   const document = {
     addEventListener: (type: string, fn: (e: unknown) => void) => { docListeners.set(type, fn); },
     querySelector: (s: string) => (s === "[data-nohint]" ? hint : null),
-    querySelectorAll: (s: string) => (s === "[data-done]" ? [done] : s === "[data-install]" ? buttons : []),
+    querySelectorAll: (s: string) => (s === "[data-install]" ? buttons : []),
     getElementById: (id: string) => { scrolled.push(id); return null; },
     createElement: () => ({ className: "", textContent: "", setAttribute() {} }),
   };
@@ -49,7 +48,7 @@ function load(o: { mode?: string; pathname?: string; iosStandalone?: boolean; ua
   runInNewContext(script, ctx);
   const click = () => docListeners.get("click")?.({ target: { closest: () => ({}) }, preventDefault: () => undefined });
   const change = (mode: string, matches = true) => changeListeners.get(`(display-mode: ${mode})`)?.({ matches });
-  return { replaced, change, location, prompt, click, hint, parts, fire, scrolled, done, buttons, replacedWith };
+  return { replaced, change, location, prompt, click, hint, parts, fire, scrolled, buttons, replacedWith };
 }
 
 describe("the landing page script and the installed app", () => {
